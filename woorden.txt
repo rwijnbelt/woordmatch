@@ -1,0 +1,257 @@
+# Woordmatch — word list
+# Format: dutch,english  (one pair per line, lines starting with # are ignored)
+# Place this file in the same folder as woordmatch.html to override the built-in list.
+
+# Food & Drink
+brood,bread
+melk,milk
+water,water
+appel,apple
+ei,egg
+kaas,cheese
+vis,fish
+vlees,meat
+groente,vegetable
+soep,soup
+koffie,coffee
+bier,beer
+rijst,rice
+pasta,pasta
+salade,salad
+fruit,fruit
+cake,cake
+koekje,biscuit
+suiker,sugar
+zout,salt
+olie,oil
+broodje,bread roll
+thee,tea
+sap,juice
+wijn,wine
+
+# Home & Body
+huis,house
+deur,door
+raam,window
+stoel,chair
+tafel,table
+bed,bed
+hand,hand
+hoofd,head
+oog,eye
+mond,mouth
+been,leg
+hart,heart
+rug,back
+neus,nose
+oor,ear
+tand,tooth
+vinger,finger
+voet,foot
+knie,knee
+schouder,shoulder
+buik,belly
+keuken,kitchen
+badkamer,bathroom
+slaapkamer,bedroom
+woonkamer,living room
+tuin,garden
+trap,stairs
+plafond,ceiling
+vloer,floor
+
+# Daily Life
+dag,day
+nacht,night
+week,week
+jaar,year
+tijd,time
+stad,city
+straat,street
+geld,money
+boek,book
+auto,car
+telefoon,phone
+school,school
+werk,work
+winkel,shop
+ziekenhuis,hospital
+station,station
+strand,beach
+park,park
+restaurant,restaurant
+museum,museum
+hotel,hotel
+brief,letter
+sleutel,key
+tas,bag
+naam,name
+
+# Family
+vader,father
+moeder,mother
+kind,child
+broer,brother
+zus,sister
+opa,grandfather
+oma,grandmother
+man,man
+vrouw,woman
+vriend,friend
+
+# Nature
+boom,tree
+bloem,flower
+regen,rain
+zon,sun
+maan,moon
+zee,sea
+berg,mountain
+rivier,river
+bos,forest
+wind,wind
+sneeuw,snow
+wolk,cloud
+storm,storm
+ijs,ice
+hitte,heat
+steen,stone
+gras,grass
+lucht,sky
+
+# Animals
+hond,dog
+kat,cat
+vogel,bird
+paard,horse
+koe,cow
+varken,pig
+schaap,sheep
+muis,mouse
+konijn,rabbit
+beer,bear
+leeuw,lion
+olifant,elephant
+slang,snake
+kikker,frog
+
+# Clothing
+jas,coat
+broek,trousers
+hemd,shirt
+schoen,shoe
+sok,sock
+jurk,dress
+hoed,hat
+riem,belt
+handschoen,glove
+sjaal,scarf
+trui,jumper
+rok,skirt
+
+# Transport
+trein,train
+bus,bus
+fiets,bicycle
+vliegtuig,plane
+boot,boat
+motor,motorbike
+taxi,taxi
+metro,subway
+vrachtwagen,truck
+
+# Common Verbs
+zijn,to be
+hebben,to have
+gaan,to go
+komen,to come
+eten,to eat
+drinken,to drink
+zien,to see
+zeggen,to say
+weten,to know
+willen,to want
+kunnen,can
+maken,to make
+denken,to think
+lopen,to walk
+leren,to learn
+werken,to work
+spelen,to play
+schrijven,to write
+lezen,to read
+kopen,to buy
+verkopen,to sell
+rijden,to drive
+vliegen,to fly
+zwemmen,to swim
+rennen,to run
+slapen,to sleep
+wonen,to live
+praten,to talk
+horen,to hear
+voelen,to feel
+geven,to give
+nemen,to take
+helpen,to help
+vragen,to ask
+beginnen,to begin
+stoppen,to stop
+openen,to open
+sluiten,to close
+zoeken,to search
+vinden,to find
+
+# Adjectives & Feelings
+groot,big
+klein,small
+mooi,beautiful
+lelijk,ugly
+snel,fast
+langzaam,slow
+oud,old
+nieuw,new
+warm,warm
+koud,cold
+makkelijk,easy
+moeilijk,difficult
+lekker,delicious
+duur,expensive
+goedkoop,cheap
+blij,happy
+verdrietig,sad
+moe,tired
+ziek,ill
+bang,scared
+boos,angry
+rustig,calm
+sterk,strong
+zwak,weak
+zwaar,heavy
+licht,light
+lang,tall / long
+kort,short
+
+# Colors
+rood,red
+blauw,blue
+groen,green
+geel,yellow
+wit,white
+zwart,black
+oranje,orange
+paars,purple
+roze,pink
+grijs,grey
+
+# Numbers
+één,one
+twee,two
+drie,three
+vier,four
+vijf,five
+zes,six
+zeven,seven
+acht,eight
+negen,nine
+tien,ten

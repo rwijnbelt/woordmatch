@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Tic-Tac-Toe</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Segoe UI', sans-serif;
+      background: #1a1a2e;
+      color: #eee;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      gap: 1.2rem;
+    }
+
+    h1 {
+      font-size: 2rem;
+      letter-spacing: 3px;
+      color: #e94560;
+    }
+
+    #status {
+      font-size: 1.2rem;
+      min-height: 1.6rem;
+      color: #a8dadc;
+    }
+
+    #board {
+      display: grid;
+      grid-template-columns: repeat(3, 110px);
+      grid-template-rows: repeat(3, 110px);
+      gap: 8px;
+    }
+
+    .cell {
+      background: #16213e;
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 3rem;
+      font-weight: bold;
+      cursor: pointer;
+      transition: background 0.15s, transform 0.1s;
+      user-select: none;
+    }
+
+    .cell:hover:not(.taken) { background: #0f3460; transform: scale(1.05); }
+    .cell.x { color: #e94560; }
+    .cell.o { color: #a8dadc; }
+    .cell.win { background: #0f3460; animation: pop 0.3s ease; }
+
+    @keyframes pop {
+      0%   { transform: scale(1); }
+      50%  { transform: scale(1.15); }
+      100% { transform: scale(1); }
+    }
+
+    #controls { display: flex; gap: 1rem; }
+
+    button {
+      padding: 0.55rem 1.3rem;
+      border: none;
+      border-radius: 8px;
+      font-size: 1rem;
+      cursor: pointer;
+      transition: opacity 0.15s;
+    }
+
+    button:hover { opacity: 0.85; }
+
+    #restart-btn { background: #e94560; color: #fff; }
+
+    #mode-btn {
+      background: #0f3460;
+      color: #a8dadc;
+      border: 1px solid #a8dadc;
+    }
+
+    #mode-btn.active {
+      background: #e94560;
+      color: #fff;
+      border-color: #e94560;
+    }
+
+    #score {
+      font-size: 1rem;
+      color: #aaa;
+    }
+
+    #score span { font-weight: bold; color: #eee; }
+  </style>
+</head>
+<body>
+  <h1>Tic-Tac-Toe</h1>
+  <div id="status"></div>
+  <div id="board"></div>
+  <div id="controls">
+    <button id="restart-btn">Restart</button>
+    <button id="mode-btn">vs CPU</button>
+  </div>
+  <div id="score">
+    X: <span id="sx">0</span> &nbsp;|&nbsp;
+    Draw: <span id="sd">0</span> &nbsp;|&nbsp;
+    O: <span id="so">0</span>
+  </div>
+
+  <script>
+    const LINES = [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+
+    let board, current, over, vsCPU = false;
+    const scores = { X: 0, O: 0, D: 0 };
+
+    const boardEl   = document.getElementById('board');
+    const statusEl  = document.getElementById('status');
+    const modeBtnEl = document.getElementById('mode-btn');
+
+    function init() {
+      board   = Array(9).fill('');
+      current = 'X';
+      over    = false;
+      render();
+      setStatus("X's turn");
+    }
+
+    function render() {
+      boardEl.innerHTML = '';
+      board.forEach((val, i) => {
+        const cell = document.createElement('div');
+        cell.className = 'cell' + (val ? ` ${val.toLowerCase()} taken` : '');
+        cell.textContent = val;
+        cell.addEventListener('click', () => move(i));
+        boardEl.appendChild(cell);
+      });
+    }
+
+    function move(i) {
+      if (over || board[i]) return;
+      board[i] = current;
+      render();
+
+      const winLine = getWin();
+      if (winLine) {
+        highlightWin(winLine);
+        setStatus(`${current} wins!`);
+        scores[current]++;
+        updateScore();
+        over = true;
+        return;
+      }
+      if (board.every(Boolean)) {
+        setStatus('Draw!');
+        scores.D++;
+        updateScore();
+        over = true;
+        return;
+      }
+
+      current = current === 'X' ? 'O' : 'X';
+      setStatus(`${current}'s turn`);
+
+      if (vsCPU && current === 'O') {
+        setTimeout(cpuMove, 350);
+      }
+    }
+
+    function getWin() {
+      return LINES.find(([a, b, c]) =>
+        board[a] && board[a] === board[b] && board[b] === board[c]
+      ) || null;
+    }
+
+    function highlightWin(line) {
+      const cells = boardEl.querySelectorAll('.cell');
+      line.forEach(i => cells[i].classList.add('win'));
+    }
+
+    // --- CPU (minimax) ---
+
+    function cpuMove() {
+      const i = bestMove();
+      if (i !== -1) move(i);
+    }
+
+    function bestMove() {
+      let best = -Infinity, idx = -1;
+      board.forEach((v, i) => {
+        if (v) return;
+        board[i] = 'O';
+        const s = minimax(false, 0);
+        board[i] = '';
+        if (s > best) { best = s; idx = i; }
+      });
+      return idx;
+    }
+
+    function minimax(isMax, depth) {
+      const win = LINES.find(([a, b, c]) =>
+        board[a] && board[a] === board[b] && board[b] === board[c]
+      );
+      if (win) return (board[win[0]] === 'O' ? 1 : -1) * (10 - depth);
+      if (board.every(Boolean)) return 0;
+
+      let best = isMax ? -Infinity : Infinity;
+      board.forEach((v, i) => {
+        if (v) return;
+        board[i] = isMax ? 'O' : 'X';
+        const s = minimax(!isMax, depth + 1);
+        board[i] = '';
+        best = isMax ? Math.max(best, s) : Math.min(best, s);
+      });
+      return best;
+    }
+
+    // --- UI helpers ---
+
+    function setStatus(msg) { statusEl.textContent = msg; }
+
+    function updateScore() {
+      document.getElementById('sx').textContent = scores.X;
+      document.getElementById('so').textContent = scores.O;
+      document.getElementById('sd').textContent = scores.D;
+    }
+
+    document.getElementById('restart-btn').addEventListener('click', init);
+
+    modeBtnEl.addEventListener('click', () => {
+      vsCPU = !vsCPU;
+      modeBtnEl.textContent = vsCPU ? '2 Players' : 'vs CPU';
+      modeBtnEl.classList.toggle('active', vsCPU);
+      init();
+    });
+
+    init();
+  </script>
+</body>
+</html>

@@ -1,0 +1,887 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Woordmatch</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Segoe UI', sans-serif;
+      background: #1a1a2e;
+      color: #eee;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .screen { display: none; flex-direction: column; align-items: center; gap: 1.2rem; padding: 2rem 1rem; }
+    .screen.active { display: flex; }
+
+    h1 { font-size: 2.2rem; letter-spacing: 3px; color: #e94560; }
+    h2 { font-size: 1.6rem; color: #e94560; }
+    .subtitle { color: #aaa; font-size: 0.95rem; }
+
+    button {
+      padding: 0.55rem 1.3rem;
+      border: none; border-radius: 8px;
+      font-size: 1rem; cursor: pointer;
+      transition: opacity 0.15s, transform 0.1s;
+    }
+    button:hover:not(:disabled) { opacity: 0.85; transform: scale(1.03); }
+    button:disabled { opacity: 0.35; cursor: default; transform: none; }
+
+    .btn-primary   { background: #e94560; color: #fff; }
+    .btn-secondary { background: #0f3460; color: #a8dadc; border: 1px solid #a8dadc; }
+    .btn-klaar     { background: #2ecc71; color: #1a1a2e; font-weight: bold; font-size: 1.1rem; padding: 0.65rem 2rem; }
+
+    /* ── Length selector ── */
+    #length-selector { display: flex; gap: 0.6rem; }
+    .len-btn {
+      background: #16213e; color: #aaa;
+      border: 2px solid #16213e; border-radius: 8px;
+      padding: 0.5rem 1rem; font-size: 1rem; cursor: pointer;
+      transition: border-color 0.15s, color 0.15s;
+    }
+    .len-btn:hover { border-color: #0f3460; color: #eee; }
+    .len-btn.active { border-color: #e94560; color: #e94560; }
+
+    #start-best { color: #a8dadc; font-size: 1rem; min-height: 1.4rem; }
+    #all-bests  { display: flex; gap: 1.4rem; font-size: 0.9rem; color: #aaa; flex-wrap: wrap; justify-content: center; }
+    #all-bests .best-item span { font-weight: bold; color: #eee; }
+
+    /* ── Game screen ── */
+    #game-header {
+      display: flex; align-items: center; justify-content: space-between;
+      width: 100%; max-width: 380px;
+    }
+    #game-header .col-label {
+      font-size: 0.8rem; font-weight: bold; letter-spacing: 1px; text-transform: uppercase;
+    }
+    .label-dutch   { color: #e94560; }
+    .label-english { color: #a8dadc; }
+
+    #timer-display {
+      font-size: 1.1rem; font-weight: bold; color: #eee;
+      font-variant-numeric: tabular-nums; letter-spacing: 1px;
+    }
+
+    #match-area { display: flex; flex-direction: column; gap: 8px; }
+
+    .match-row { display: flex; align-items: center; gap: 12px; }
+
+    .dutch-pill {
+      width: 150px; min-height: 48px;
+      background: #16213e; border-radius: 10px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1.05rem; font-weight: bold; color: #e94560;
+      padding: 0.3rem 0.6rem; text-align: center; flex-shrink: 0;
+    }
+
+    .arrow { color: #444; font-size: 1.1rem; flex-shrink: 0; }
+
+    .drop-slot {
+      width: 150px; min-height: 48px;
+      background: #0d1b33;
+      border: 2px dashed #2a3a5a;
+      border-radius: 10px;
+      display: flex; align-items: center; justify-content: center;
+      transition: border-color 0.15s, background 0.15s;
+      flex-shrink: 0; position: relative;
+    }
+    .drop-slot.drag-over      { border-color: #a8dadc; background: #0f3460; }
+    .drop-slot.result-correct { border-color: #2ecc71; background: rgba(46,204,113,0.12); }
+    .drop-slot.result-wrong   { border-color: #e94560; background: rgba(233,69,96,0.12); }
+
+    .slot-empty-hint { color: #2a3a5a; font-size: 0.8rem; pointer-events: none; }
+
+    .eng-card {
+      width: 146px; min-height: 44px;
+      background: #1e3a5a; border: 2px solid #2a5a8a; border-radius: 9px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1.05rem; font-weight: bold; color: #a8dadc;
+      padding: 0.3rem 0.6rem; text-align: center;
+      cursor: grab; user-select: none;
+      transition: border-color 0.15s, background 0.15s, transform 0.1s, opacity 0.15s;
+    }
+    .eng-card:hover   { border-color: #a8dadc; background: #0f3460; transform: scale(1.04); }
+    .eng-card.dragging { opacity: 0.4; transform: scale(0.97); cursor: grabbing; }
+    .eng-card.selected { border-color: #a8dadc; background: #0f3460; box-shadow: 0 0 0 3px rgba(168,218,220,0.35); }
+
+    .result-icon {
+      position: absolute; top: -8px; right: -8px;
+      width: 22px; height: 22px; border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 0.75rem; font-weight: bold; pointer-events: none;
+    }
+    .result-icon.ok  { background: #2ecc71; color: #1a1a2e; }
+    .result-icon.bad { background: #e94560; color: #fff; }
+
+    .correct-answer { font-size: 0.75rem; color: #2ecc71; margin-top: 2px; display: none; }
+    .match-row.show-answer .correct-answer { display: block; }
+
+    /* ── Word bank ── */
+    #bank-section { width: 100%; display: flex; flex-direction: column; align-items: center; gap: 0.5rem; }
+    #bank-label { font-size: 0.8rem; letter-spacing: 1px; color: #555; text-transform: uppercase; }
+    #word-bank {
+      display: flex; flex-wrap: wrap; gap: 8px; justify-content: center;
+      min-height: 56px; padding: 10px 14px;
+      background: #12182a; border-radius: 12px; border: 2px dashed #1e2a40;
+      width: 100%; max-width: 520px;
+    }
+    #word-bank.drag-over { border-color: #a8dadc; }
+
+    #game-controls { display: flex; gap: 0.8rem; align-items: center; }
+
+    /* ── End screen ── */
+    .end-card {
+      background: #16213e; border-radius: 16px; padding: 2rem 2.5rem;
+      display: flex; flex-direction: column; align-items: center;
+      gap: 1rem; max-width: 460px; width: 100%; text-align: center;
+    }
+    #end-score-big { font-size: 2.8rem; font-weight: bold; color: #2ecc71; }
+    #end-score-big.partial { color: #e9a020; }
+    #end-score-big.poor    { color: #e94560; }
+    #end-time-display { font-size: 1rem; color: #aaa; margin-top: -0.5rem; }
+    #end-message  { font-size: 1rem; color: #eee; }
+    #end-best-msg { font-size: 0.9rem; color: #a8dadc; min-height: 1.2rem; }
+
+    #end-all-bests { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.7rem; width: 100%; }
+    .end-best-cell {
+      background: #0f3460; border-radius: 8px;
+      padding: 0.45rem 0.3rem; font-size: 0.78rem; color: #aaa;
+    }
+    .end-best-cell .ebc-val  { font-weight: bold; color: #eee; font-size: 0.88rem; display: block; margin-top: 2px; }
+    .end-best-cell .ebc-time { font-size: 0.72rem; color: #666; display: block; }
+
+    #end-controls { display: flex; gap: 0.8rem; margin-top: 0.3rem; }
+
+    @keyframes pop   { 0%{transform:scale(1)} 50%{transform:scale(1.12)} 100%{transform:scale(1)} }
+    @keyframes shake {
+      0%,100%{transform:translateX(0)} 20%{transform:translateX(-7px)}
+      40%{transform:translateX(7px)}   60%{transform:translateX(-4px)}
+      80%{transform:translateX(4px)}
+    }
+    .anim-pop   { animation: pop   0.3s ease; }
+    .anim-shake { animation: shake 0.4s ease; }
+  </style>
+</head>
+<body>
+
+  <!-- START -->
+  <div id="screen-start" class="screen active">
+    <h1>Woordmatch</h1>
+    <p class="subtitle">Sleep de Engelse woorden naar hun Nederlandse vertaling</p>
+    <p class="subtitle" style="font-size:0.8rem;color:#555">Drag English words to match their Dutch translation</p>
+    <div id="length-selector">
+      <button class="len-btn" data-pairs="4">4 pairs</button>
+      <button class="len-btn active" data-pairs="6">6 pairs</button>
+      <button class="len-btn" data-pairs="8">8 pairs</button>
+      <button class="len-btn" data-pairs="10">10 pairs</button>
+    </div>
+    <div id="start-best"></div>
+    <button id="start-btn" class="btn-primary" disabled>Loading…</button>
+    <div id="all-bests"></div>
+  </div>
+
+  <!-- GAME -->
+  <div id="screen-game" class="screen">
+    <div id="game-header">
+      <span class="col-label label-dutch">Nederlands</span>
+      <span id="timer-display">⏱ 0:00</span>
+      <span class="col-label label-english">English</span>
+    </div>
+    <div id="match-area"></div>
+    <div id="bank-section">
+      <div id="bank-label">word bank</div>
+      <div id="word-bank"></div>
+    </div>
+    <div id="game-controls">
+      <button id="klaar-btn" class="btn-klaar" disabled>Klaar! ✓</button>
+      <button id="quit-btn" class="btn-secondary">Quit</button>
+    </div>
+  </div>
+
+  <!-- RESULT -->
+  <div id="screen-end" class="screen">
+    <div class="end-card">
+      <h2>Resultaat 🌷</h2>
+      <div id="end-score-big"></div>
+      <div id="end-time-display"></div>
+      <p id="end-message"></p>
+      <p id="end-best-msg"></p>
+      <div id="end-all-bests"></div>
+      <div id="end-controls">
+        <button id="play-again-btn" class="btn-primary">Play Again</button>
+        <button id="change-size-btn" class="btn-secondary">Change Size</button>
+      </div>
+    </div>
+  </div>
+
+<script>
+// ── Built-in word list (202 pairs) ────────────────────────────────────────────
+const DEFAULT_WORD_PAIRS = [
+  // Food & Drink
+  {dutch:'brood',      english:'bread'},
+  {dutch:'melk',       english:'milk'},
+  {dutch:'water',      english:'water'},
+  {dutch:'appel',      english:'apple'},
+  {dutch:'ei',         english:'egg'},
+  {dutch:'kaas',       english:'cheese'},
+  {dutch:'vis',        english:'fish'},
+  {dutch:'vlees',      english:'meat'},
+  {dutch:'groente',    english:'vegetable'},
+  {dutch:'soep',       english:'soup'},
+  {dutch:'koffie',     english:'coffee'},
+  {dutch:'bier',       english:'beer'},
+  {dutch:'rijst',      english:'rice'},
+  {dutch:'pasta',      english:'pasta'},
+  {dutch:'salade',     english:'salad'},
+  {dutch:'fruit',      english:'fruit'},
+  {dutch:'cake',       english:'cake'},
+  {dutch:'koekje',     english:'biscuit'},
+  {dutch:'suiker',     english:'sugar'},
+  {dutch:'zout',       english:'salt'},
+  {dutch:'olie',       english:'oil'},
+  {dutch:'broodje',    english:'bread roll'},
+  {dutch:'thee',       english:'tea'},
+  {dutch:'sap',        english:'juice'},
+  {dutch:'wijn',       english:'wine'},
+  // Home & Body
+  {dutch:'huis',       english:'house'},
+  {dutch:'deur',       english:'door'},
+  {dutch:'raam',       english:'window'},
+  {dutch:'stoel',      english:'chair'},
+  {dutch:'tafel',      english:'table'},
+  {dutch:'bed',        english:'bed'},
+  {dutch:'hand',       english:'hand'},
+  {dutch:'hoofd',      english:'head'},
+  {dutch:'oog',        english:'eye'},
+  {dutch:'mond',       english:'mouth'},
+  {dutch:'been',       english:'leg'},
+  {dutch:'hart',       english:'heart'},
+  {dutch:'rug',        english:'back'},
+  {dutch:'neus',       english:'nose'},
+  {dutch:'oor',        english:'ear'},
+  {dutch:'tand',       english:'tooth'},
+  {dutch:'vinger',     english:'finger'},
+  {dutch:'voet',       english:'foot'},
+  {dutch:'knie',       english:'knee'},
+  {dutch:'schouder',   english:'shoulder'},
+  {dutch:'buik',       english:'belly'},
+  {dutch:'keuken',     english:'kitchen'},
+  {dutch:'badkamer',   english:'bathroom'},
+  {dutch:'slaapkamer', english:'bedroom'},
+  {dutch:'woonkamer',  english:'living room'},
+  {dutch:'tuin',       english:'garden'},
+  {dutch:'trap',       english:'stairs'},
+  {dutch:'plafond',    english:'ceiling'},
+  {dutch:'vloer',      english:'floor'},
+  // Daily Life
+  {dutch:'dag',        english:'day'},
+  {dutch:'nacht',      english:'night'},
+  {dutch:'week',       english:'week'},
+  {dutch:'jaar',       english:'year'},
+  {dutch:'tijd',       english:'time'},
+  {dutch:'stad',       english:'city'},
+  {dutch:'straat',     english:'street'},
+  {dutch:'geld',       english:'money'},
+  {dutch:'boek',       english:'book'},
+  {dutch:'auto',       english:'car'},
+  {dutch:'telefoon',   english:'phone'},
+  {dutch:'school',     english:'school'},
+  {dutch:'werk',       english:'work'},
+  {dutch:'winkel',     english:'shop'},
+  {dutch:'ziekenhuis', english:'hospital'},
+  {dutch:'station',    english:'station'},
+  {dutch:'strand',     english:'beach'},
+  {dutch:'park',       english:'park'},
+  {dutch:'restaurant', english:'restaurant'},
+  {dutch:'museum',     english:'museum'},
+  {dutch:'hotel',      english:'hotel'},
+  {dutch:'brief',      english:'letter'},
+  {dutch:'sleutel',    english:'key'},
+  {dutch:'tas',        english:'bag'},
+  {dutch:'naam',       english:'name'},
+  // Family
+  {dutch:'vader',      english:'father'},
+  {dutch:'moeder',     english:'mother'},
+  {dutch:'kind',       english:'child'},
+  {dutch:'broer',      english:'brother'},
+  {dutch:'zus',        english:'sister'},
+  {dutch:'opa',        english:'grandfather'},
+  {dutch:'oma',        english:'grandmother'},
+  {dutch:'man',        english:'man'},
+  {dutch:'vrouw',      english:'woman'},
+  {dutch:'vriend',     english:'friend'},
+  // Nature
+  {dutch:'boom',       english:'tree'},
+  {dutch:'bloem',      english:'flower'},
+  {dutch:'regen',      english:'rain'},
+  {dutch:'zon',        english:'sun'},
+  {dutch:'maan',       english:'moon'},
+  {dutch:'zee',        english:'sea'},
+  {dutch:'berg',       english:'mountain'},
+  {dutch:'rivier',     english:'river'},
+  {dutch:'bos',        english:'forest'},
+  {dutch:'wind',       english:'wind'},
+  {dutch:'sneeuw',     english:'snow'},
+  {dutch:'wolk',       english:'cloud'},
+  {dutch:'storm',      english:'storm'},
+  {dutch:'ijs',        english:'ice'},
+  {dutch:'hitte',      english:'heat'},
+  {dutch:'steen',      english:'stone'},
+  {dutch:'gras',       english:'grass'},
+  {dutch:'lucht',      english:'sky'},
+  // Animals
+  {dutch:'hond',       english:'dog'},
+  {dutch:'kat',        english:'cat'},
+  {dutch:'vogel',      english:'bird'},
+  {dutch:'paard',      english:'horse'},
+  {dutch:'koe',        english:'cow'},
+  {dutch:'varken',     english:'pig'},
+  {dutch:'schaap',     english:'sheep'},
+  {dutch:'muis',       english:'mouse'},
+  {dutch:'konijn',     english:'rabbit'},
+  {dutch:'beer',       english:'bear'},
+  {dutch:'leeuw',      english:'lion'},
+  {dutch:'olifant',    english:'elephant'},
+  {dutch:'slang',      english:'snake'},
+  {dutch:'kikker',     english:'frog'},
+  // Clothing
+  {dutch:'jas',        english:'coat'},
+  {dutch:'broek',      english:'trousers'},
+  {dutch:'hemd',       english:'shirt'},
+  {dutch:'schoen',     english:'shoe'},
+  {dutch:'sok',        english:'sock'},
+  {dutch:'jurk',       english:'dress'},
+  {dutch:'hoed',       english:'hat'},
+  {dutch:'riem',       english:'belt'},
+  {dutch:'handschoen', english:'glove'},
+  {dutch:'sjaal',      english:'scarf'},
+  {dutch:'trui',       english:'jumper'},
+  {dutch:'rok',        english:'skirt'},
+  // Transport
+  {dutch:'trein',      english:'train'},
+  {dutch:'bus',        english:'bus'},
+  {dutch:'fiets',      english:'bicycle'},
+  {dutch:'vliegtuig',  english:'plane'},
+  {dutch:'boot',       english:'boat'},
+  {dutch:'motor',      english:'motorbike'},
+  {dutch:'taxi',       english:'taxi'},
+  {dutch:'metro',      english:'subway'},
+  {dutch:'vrachtwagen',english:'truck'},
+  // Verbs
+  {dutch:'zijn',       english:'to be'},
+  {dutch:'hebben',     english:'to have'},
+  {dutch:'gaan',       english:'to go'},
+  {dutch:'komen',      english:'to come'},
+  {dutch:'eten',       english:'to eat'},
+  {dutch:'drinken',    english:'to drink'},
+  {dutch:'zien',       english:'to see'},
+  {dutch:'zeggen',     english:'to say'},
+  {dutch:'weten',      english:'to know'},
+  {dutch:'willen',     english:'to want'},
+  {dutch:'kunnen',     english:'can'},
+  {dutch:'maken',      english:'to make'},
+  {dutch:'denken',     english:'to think'},
+  {dutch:'lopen',      english:'to walk'},
+  {dutch:'leren',      english:'to learn'},
+  {dutch:'werken',     english:'to work'},
+  {dutch:'spelen',     english:'to play'},
+  {dutch:'schrijven',  english:'to write'},
+  {dutch:'lezen',      english:'to read'},
+  {dutch:'kopen',      english:'to buy'},
+  {dutch:'verkopen',   english:'to sell'},
+  {dutch:'rijden',     english:'to drive'},
+  {dutch:'vliegen',    english:'to fly'},
+  {dutch:'zwemmen',    english:'to swim'},
+  {dutch:'rennen',     english:'to run'},
+  {dutch:'slapen',     english:'to sleep'},
+  {dutch:'wonen',      english:'to live'},
+  {dutch:'praten',     english:'to talk'},
+  {dutch:'horen',      english:'to hear'},
+  {dutch:'voelen',     english:'to feel'},
+  {dutch:'geven',      english:'to give'},
+  {dutch:'nemen',      english:'to take'},
+  {dutch:'helpen',     english:'to help'},
+  {dutch:'vragen',     english:'to ask'},
+  {dutch:'beginnen',   english:'to begin'},
+  {dutch:'stoppen',    english:'to stop'},
+  {dutch:'openen',     english:'to open'},
+  {dutch:'sluiten',    english:'to close'},
+  {dutch:'zoeken',     english:'to search'},
+  {dutch:'vinden',     english:'to find'},
+  // Adjectives & Feelings
+  {dutch:'groot',      english:'big'},
+  {dutch:'klein',      english:'small'},
+  {dutch:'mooi',       english:'beautiful'},
+  {dutch:'lelijk',     english:'ugly'},
+  {dutch:'snel',       english:'fast'},
+  {dutch:'langzaam',   english:'slow'},
+  {dutch:'oud',        english:'old'},
+  {dutch:'nieuw',      english:'new'},
+  {dutch:'warm',       english:'warm'},
+  {dutch:'koud',       english:'cold'},
+  {dutch:'makkelijk',  english:'easy'},
+  {dutch:'moeilijk',   english:'difficult'},
+  {dutch:'lekker',     english:'delicious'},
+  {dutch:'duur',       english:'expensive'},
+  {dutch:'goedkoop',   english:'cheap'},
+  {dutch:'blij',       english:'happy'},
+  {dutch:'verdrietig', english:'sad'},
+  {dutch:'moe',        english:'tired'},
+  {dutch:'ziek',       english:'ill'},
+  {dutch:'bang',       english:'scared'},
+  {dutch:'boos',       english:'angry'},
+  {dutch:'rustig',     english:'calm'},
+  {dutch:'sterk',      english:'strong'},
+  {dutch:'zwak',       english:'weak'},
+  {dutch:'zwaar',      english:'heavy'},
+  {dutch:'licht',      english:'light'},
+  {dutch:'lang',       english:'tall / long'},
+  {dutch:'kort',       english:'short'},
+  // Colors
+  {dutch:'rood',       english:'red'},
+  {dutch:'blauw',      english:'blue'},
+  {dutch:'groen',      english:'green'},
+  {dutch:'geel',       english:'yellow'},
+  {dutch:'wit',        english:'white'},
+  {dutch:'zwart',      english:'black'},
+  {dutch:'oranje',     english:'orange'},
+  {dutch:'paars',      english:'purple'},
+  {dutch:'roze',       english:'pink'},
+  {dutch:'grijs',      english:'grey'},
+  // Numbers
+  {dutch:'één',        english:'one'},
+  {dutch:'twee',       english:'two'},
+  {dutch:'drie',       english:'three'},
+  {dutch:'vier',       english:'four'},
+  {dutch:'vijf',       english:'five'},
+  {dutch:'zes',        english:'six'},
+  {dutch:'zeven',      english:'seven'},
+  {dutch:'acht',       english:'eight'},
+  {dutch:'negen',      english:'nine'},
+  {dutch:'tien',       english:'ten'},
+];
+
+const LENGTHS = [4, 6, 8, 10];
+
+// ── State ─────────────────────────────────────────────────────────────────────
+let WORD_PAIRS = null;
+
+const state = {
+  pairCount: 6,
+  pairs:     [],
+  slots:     {},       // slotId (dutchPairId) → engPairId | null
+  submitted: false,
+  timerSecs: 0,
+  timerInt:  null,
+};
+
+// ── localStorage ──────────────────────────────────────────────────────────────
+function getBest(n) {
+  const v = localStorage.getItem(`dutchmatch3_best_${n}`);
+  if (!v) return null;
+  try { return JSON.parse(v); } catch { return null; }
+}
+function trySetBest(n, score, time) {
+  const prev   = getBest(n);
+  const better = !prev || score > prev.score || (score === prev.score && time < prev.time);
+  if (better) localStorage.setItem(`dutchmatch3_best_${n}`, JSON.stringify({score, time}));
+  return better;
+}
+
+// ── Helpers ───────────────────────────────────────────────────────────────────
+function shuffle(arr) {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+function fmtTime(secs) {
+  return `${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')}`;
+}
+function fmtBest(n) {
+  const b = getBest(n);
+  return b ? `${b.score}/${n} · ${fmtTime(b.time)}` : '—';
+}
+
+// ── Start screen ──────────────────────────────────────────────────────────────
+function renderAllBests(containerId) {
+  document.getElementById(containerId).innerHTML = LENGTHS.map(n =>
+    `<div class="best-item">${n} pairs: <span>${fmtBest(n)}</span></div>`
+  ).join('');
+}
+function updateLengthUI(n) {
+  state.pairCount = n;
+  document.querySelectorAll('.len-btn').forEach(b =>
+    b.classList.toggle('active', parseInt(b.dataset.pairs) === n)
+  );
+  const b = getBest(n);
+  document.getElementById('start-best').textContent = b
+    ? `Best for ${n} pairs: ${b.score}/${n} correct in ${fmtTime(b.time)}`
+    : `No record yet for ${n} pairs`;
+  renderAllBests('all-bests');
+}
+
+document.querySelectorAll('.len-btn').forEach(btn =>
+  btn.addEventListener('click', () => updateLengthUI(parseInt(btn.dataset.pairs)))
+);
+document.getElementById('start-btn').addEventListener('click', startGame);
+document.getElementById('quit-btn').addEventListener('click', () => { stopTimer(); showScreen('screen-start'); });
+document.getElementById('play-again-btn').addEventListener('click', startGame);
+document.getElementById('change-size-btn').addEventListener('click', () => {
+  updateLengthUI(state.pairCount);
+  showScreen('screen-start');
+});
+
+// ── Timer ─────────────────────────────────────────────────────────────────────
+function startTimer() {
+  state.timerSecs = 0;
+  updateTimerDisplay();
+  state.timerInt = setInterval(() => { state.timerSecs++; updateTimerDisplay(); }, 1000);
+}
+function stopTimer() {
+  clearInterval(state.timerInt);
+  state.timerInt = null;
+}
+function updateTimerDisplay() {
+  document.getElementById('timer-display').textContent = '⏱ ' + fmtTime(state.timerSecs);
+}
+
+// ── Game setup ────────────────────────────────────────────────────────────────
+function startGame() {
+  stopTimer();
+  state.pairs     = shuffle(WORD_PAIRS).slice(0, state.pairCount).map((p, i) => ({...p, id: i}));
+  state.slots     = {};
+  state.submitted = false;
+  state.pairs.forEach(p => { state.slots[p.id] = null; });
+
+  buildMatchRows();
+  buildWordBank();
+  updateKlaarBtn();
+  showScreen('screen-game');
+  startTimer();
+}
+
+function buildMatchRows() {
+  const area = document.getElementById('match-area');
+  area.innerHTML = '';
+  shuffle(state.pairs).forEach(pair => {
+    const row    = document.createElement('div');
+    row.className        = 'match-row';
+    row.dataset.dutchId  = pair.id;
+
+    const pill   = document.createElement('div');
+    pill.className   = 'dutch-pill';
+    pill.textContent = pair.dutch;
+
+    const arrow  = document.createElement('div');
+    arrow.className  = 'arrow';
+    arrow.textContent = '→';
+
+    const slot   = document.createElement('div');
+    slot.className       = 'drop-slot';
+    slot.dataset.slotId  = pair.id;
+    const hint   = document.createElement('span');
+    hint.className   = 'slot-empty-hint';
+    hint.textContent = 'drop here';
+    slot.appendChild(hint);
+
+    const answer = document.createElement('div');
+    answer.className   = 'correct-answer';
+    answer.textContent = `✓ ${pair.english}`;
+
+    row.appendChild(pill);
+    row.appendChild(arrow);
+    row.appendChild(slot);
+    row.appendChild(answer);
+    area.appendChild(row);
+    setupSlotDrop(slot);
+  });
+}
+
+function buildWordBank() {
+  const bank = document.getElementById('word-bank');
+  bank.innerHTML = '';
+  shuffle(state.pairs).forEach(pair => bank.appendChild(makeEngCard(pair.id, pair.english)));
+  setupBankDrop(bank);
+}
+
+// ── Card factory ──────────────────────────────────────────────────────────────
+function makeEngCard(pairId, word) {
+  const card       = document.createElement('div');
+  card.className   = 'eng-card';
+  card.draggable   = true;
+  card.dataset.pairId = pairId;
+  card.textContent = word;
+  card.addEventListener('dragstart', onDragStart);
+  card.addEventListener('dragend',   onDragEnd);
+  card.addEventListener('click',     onCardClick);
+  return card;
+}
+
+// ── Drag & drop ───────────────────────────────────────────────────────────────
+let dragged = null;
+
+function onDragStart(e) {
+  dragged = e.currentTarget;
+  dragged.classList.add('dragging');
+  e.dataTransfer.effectAllowed = 'move';
+  e.dataTransfer.setData('text/plain', dragged.dataset.pairId);
+}
+function onDragEnd() {
+  if (dragged) dragged.classList.remove('dragging');
+  dragged = null;
+  document.querySelectorAll('.drag-over').forEach(el => el.classList.remove('drag-over'));
+}
+
+function setupSlotDrop(slot) {
+  slot.addEventListener('dragover',  e => { e.preventDefault(); slot.classList.add('drag-over'); });
+  slot.addEventListener('dragleave', () => slot.classList.remove('drag-over'));
+  slot.addEventListener('drop', e => {
+    e.preventDefault();
+    slot.classList.remove('drag-over');
+    placeCard(parseInt(e.dataTransfer.getData('text/plain')), parseInt(slot.dataset.slotId));
+  });
+}
+function setupBankDrop(bank) {
+  bank.addEventListener('dragover',  e => { e.preventDefault(); bank.classList.add('drag-over'); });
+  bank.addEventListener('dragleave', () => bank.classList.remove('drag-over'));
+  bank.addEventListener('drop', e => {
+    e.preventDefault();
+    bank.classList.remove('drag-over');
+    returnToBank(parseInt(e.dataTransfer.getData('text/plain')));
+  });
+}
+
+// ── Click-to-place fallback ───────────────────────────────────────────────────
+let selectedCard = null;
+
+function onCardClick(e) {
+  if (state.submitted) return;
+  const card = e.currentTarget;
+  if (selectedCard && selectedCard !== card) selectedCard.classList.remove('selected');
+  if (selectedCard === card) { card.classList.remove('selected'); selectedCard = null; }
+  else { card.classList.add('selected'); selectedCard = card; }
+}
+
+document.getElementById('match-area').addEventListener('click', e => {
+  if (state.submitted) return;
+  const slot = e.target.closest('.drop-slot');
+  if (!slot) return;
+  const slotId = parseInt(slot.dataset.slotId);
+  if (selectedCard) {
+    const pairId = parseInt(selectedCard.dataset.pairId);
+    selectedCard.classList.remove('selected');
+    selectedCard = null;
+    placeCard(pairId, slotId);
+  } else if (state.slots[slotId] !== null) {
+    returnToBank(state.slots[slotId]);
+  }
+});
+
+document.getElementById('word-bank').addEventListener('click', e => {
+  if (state.submitted || e.target.closest('.eng-card')) return;
+  if (selectedCard) { selectedCard.classList.remove('selected'); selectedCard = null; }
+});
+
+// ── Slot / bank logic ─────────────────────────────────────────────────────────
+function getSlotEl(slotId) {
+  return document.querySelector(`.drop-slot[data-slot-id="${slotId}"]`);
+}
+function getCardEl(pairId) {
+  return document.querySelector(`.eng-card[data-pair-id="${pairId}"]`);
+}
+
+function placeCard(pairId, slotId) {
+  if (state.submitted) return;
+
+  // Detach card FIRST — before any innerHTML wipe removes it from the DOM
+  const card = getCardEl(pairId);
+  if (card) card.remove();
+
+  // Clear previous slot state
+  const prevSlot = Object.entries(state.slots).find(([, v]) => v === pairId);
+  if (prevSlot) {
+    state.slots[parseInt(prevSlot[0])] = null;
+    clearSlotEl(getSlotEl(parseInt(prevSlot[0])));
+  }
+
+  // Displace occupant to bank if slot is taken
+  const occupant = state.slots[slotId];
+  if (occupant !== null) {
+    state.slots[slotId] = null;
+    const oCard = getCardEl(occupant);
+    if (oCard) sendToBank(oCard);
+  }
+
+  state.slots[slotId] = pairId;
+  const slotEl = getSlotEl(slotId);
+  if (card && slotEl) {
+    slotEl.innerHTML = '';
+    slotEl.appendChild(card);
+    slotEl.classList.add('anim-pop');
+    slotEl.addEventListener('animationend', () => slotEl.classList.remove('anim-pop'), {once: true});
+  }
+  updateKlaarBtn();
+}
+
+function returnToBank(pairId) {
+  if (state.submitted) return;
+
+  // Detach card FIRST
+  const card = getCardEl(pairId);
+  if (card) card.remove();
+
+  const prevSlot = Object.entries(state.slots).find(([, v]) => v === pairId);
+  if (prevSlot) {
+    state.slots[parseInt(prevSlot[0])] = null;
+    clearSlotEl(getSlotEl(parseInt(prevSlot[0])));
+  }
+  if (card) sendToBank(card);
+  updateKlaarBtn();
+}
+
+function clearSlotEl(slotEl) {
+  if (!slotEl) return;
+  slotEl.innerHTML = '';
+  const hint = document.createElement('span');
+  hint.className   = 'slot-empty-hint';
+  hint.textContent = 'drop here';
+  slotEl.appendChild(hint);
+}
+function sendToBank(card) {
+  document.getElementById('word-bank').appendChild(card);
+}
+function updateKlaarBtn() {
+  document.getElementById('klaar-btn').disabled =
+    !Object.values(state.slots).every(v => v !== null);
+}
+
+// ── Submit ────────────────────────────────────────────────────────────────────
+document.getElementById('klaar-btn').addEventListener('click', submitAnswers);
+
+function submitAnswers() {
+  if (state.submitted) return;
+  state.submitted = true;
+  stopTimer();
+  document.getElementById('klaar-btn').disabled = true;
+
+  let correct = 0;
+  Object.entries(state.slots).forEach(([slotId, engPairId]) => {
+    const dutchId = parseInt(slotId);
+    const isRight = engPairId === dutchId;
+    if (isRight) correct++;
+
+    const slotEl = getSlotEl(dutchId);
+    slotEl.classList.add(isRight ? 'result-correct' : 'result-wrong');
+
+    const badge       = document.createElement('div');
+    badge.className   = 'result-icon ' + (isRight ? 'ok' : 'bad');
+    badge.textContent = isRight ? '✓' : '✗';
+    slotEl.appendChild(badge);
+
+    if (!isRight) {
+      const card = getCardEl(engPairId);
+      if (card) card.classList.add('anim-shake');
+      const row = document.querySelector(`.match-row[data-dutch-id="${dutchId}"]`);
+      if (row) row.classList.add('show-answer');
+    }
+
+    const card = getCardEl(engPairId);
+    if (card) { card.draggable = false; card.style.cursor = 'default'; }
+  });
+
+  setTimeout(() => showResult(correct, state.timerSecs), 1200);
+}
+
+// ── Result screen ─────────────────────────────────────────────────────────────
+function showResult(correct, time) {
+  const n     = state.pairCount;
+  const isNew = trySetBest(n, correct, time);
+  const best  = getBest(n);
+
+  const scoreBig     = document.getElementById('end-score-big');
+  scoreBig.textContent = `${correct} / ${n}`;
+  scoreBig.className   = correct === n            ? 'anim-pop'
+                       : correct >= Math.ceil(n/2) ? 'partial anim-pop'
+                       :                             'poor anim-pop';
+
+  document.getElementById('end-time-display').textContent = `⏱ ${fmtTime(time)}`;
+
+  const pct = Math.round((correct / n) * 100);
+  document.getElementById('end-message').textContent =
+    correct === n ? 'Perfect! Goed gedaan! 🎉' : `${pct}% correct — blijf oefenen!`;
+
+  document.getElementById('end-best-msg').textContent = isNew
+    ? (correct === n ? `New record! ${fmtTime(time)} for a perfect game.` : `New best for ${n} pairs!`)
+    : `Best for ${n} pairs: ${best.score}/${n} in ${fmtTime(best.time)}`;
+
+  document.getElementById('end-all-bests').innerHTML = LENGTHS.map(len => {
+    const b = getBest(len);
+    return `<div class="end-best-cell">
+      ${len} pairs
+      <span class="ebc-val">${b ? `${b.score}/${len}` : '—'}</span>
+      <span class="ebc-time">${b ? fmtTime(b.time) : ''}</span>
+    </div>`;
+  }).join('');
+
+  showScreen('screen-end');
+}
+
+// ── Word loading — tries woorden.txt, falls back to built-in ─────────────────
+function parseCsv(text) {
+  return text
+    .split('\n')
+    .map(l => l.trim())
+    .filter(l => l && !l.startsWith('#'))
+    .map(l => {
+      const comma = l.indexOf(',');
+      if (comma === -1) return null;
+      const dutch   = l.slice(0, comma).trim();
+      const english = l.slice(comma + 1).trim();
+      return dutch && english ? {dutch, english} : null;
+    })
+    .filter(Boolean);
+}
+
+async function loadWords() {
+  let loaded = false;
+  try {
+    const resp = await fetch('woorden.txt');
+    if (!resp.ok) throw new Error();
+    const pairs = parseCsv(await resp.text());
+    if (pairs.length >= 4) {
+      WORD_PAIRS = pairs;
+      loaded     = true;
+    }
+  } catch { /* fall through */ }
+
+  if (!loaded) WORD_PAIRS = DEFAULT_WORD_PAIRS;
+
+  const btn = document.getElementById('start-btn');
+  btn.textContent = 'Start';
+  btn.disabled    = false;
+
+  if (loaded) {
+    document.getElementById('start-best').textContent =
+      `Loaded ${WORD_PAIRS.length} words from woorden.txt`;
+  } else {
+    updateLengthUI(6);
+  }
+}
+
+loadWords();
+</script>
+</body>
+</html>
